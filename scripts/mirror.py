@@ -11,7 +11,7 @@ ORIGIN = os.environ.get("SOURCE_ORIGIN", "https://www.dyauniversity.org")
 OUT = os.environ.get("OUT_DIR", "site")
 UA = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36 dyauniversity-website-mirror/1.0", "Accept": "*/*"}
 FILE_EXT = r"(?:png|jpe?g|webp|svg|gif|ico|css|js|woff2?|ttf|otf|eot|pdf|mp4|webm|json|txt|xml|webmanifest|docx?|xlsx?)"
-REF = re.compile(r"""(?:href|src|content)=["']([^"'#]+)["']|url\(\s*['"]?([^'")]+)['"]?\s*\)|["'(](/(?:_next|images|img|files|downloads|uploads|assets|static|docs|pdf)[^"'()\\\s]*)""", re.I)
+REF = re.compile(r"""(?:href|src)=["']([^"'#]+)["']|url\(\s*(?:&quot;|['"])?([^'")&]+)(?:&quot;|['"])?\s*\)|["'(;](/(?:_next|images|img|files|downloads|uploads|assets|static|docs|pdf)/[^"'()&\\\s]*)""", re.I)
 SRCSET = re.compile(r'srcset=["\']([^"\']+)["\']', re.I)
 NEXT_IN_TEXT = re.compile(r"(/_next/static/[A-Za-z0-9_\-./~%]+)")
 STATIC_IN_TEXT = re.compile(r"""["'](/(?:images|img|files|downloads|uploads|assets|docs|pdf)/[^"'\\\s]+?\.""" + FILE_EXT + r""")["']""", re.I)
@@ -94,6 +94,7 @@ def main():
                 if is_file(n):
                     if n not in seen_files: seen_files.add(n); files.append(n)
                 else:
+                    if not re.fullmatch(r"/[A-Za-z0-9_\-./]*", n): continue
                     if not n.endswith("/"): n += "/"
                     if n not in seen_pages and not n.startswith("/_next"):
                         seen_pages.add(n); pages.append(n)
