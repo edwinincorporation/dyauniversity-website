@@ -1,0 +1,31 @@
+# Copies the current live website into site/ (one-time / on demand).
+# Run it from the Actions tab ("Copy live site") only while dyauniversity.org still points to the old hosting.
+name: Copy live site
+on:
+  workflow_dispatch:
+    inputs:
+      source:
+        description: "Site to copy from"
+        default: "https://www.dyauniversity.org"
+        required: true
+permissions:
+  contents: write
+concurrency: { group: mirror, cancel-in-progress: false }
+jobs:
+  copy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Copy pages and files
+        env: { SOURCE_ORIGIN: "${{ inputs.source }}", OUT_DIR: site_new }
+        run: python3 scripts/mirror.py
+      - name: Replace site/ and commit
+        run: |
+          rm -rf site && mv site_new site
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A site
+          git diff --cached --quiet && echo "No changes" || git commit -m "Copy of live site from ${{ inputs.source }}"
+          git push
