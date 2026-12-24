@@ -9,7 +9,7 @@ import os, re, sys, urllib.request, urllib.parse
 
 ORIGIN = os.environ.get("SOURCE_ORIGIN", "https://www.dyauniversity.org")
 OUT = os.environ.get("OUT_DIR", "site")
-UA = {"User-Agent": "dyauniversity-website-mirror/1.0 (GitHub Actions)"}
+UA = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36 dyauniversity-website-mirror/1.0", "Accept": "*/*"}
 FILE_EXT = r"(?:png|jpe?g|webp|svg|gif|ico|css|js|woff2?|ttf|otf|eot|pdf|mp4|webm|json|txt|xml|webmanifest|docx?|xlsx?)"
 REF = re.compile(r"""(?:href|src|content)=["']([^"'#]+)["']|url\(\s*['"]?([^'")]+)['"]?\s*\)|["'(](/(?:_next|images|img|files|downloads|uploads|assets|static|docs|pdf)[^"'()\\\s]*)""", re.I)
 SRCSET = re.compile(r'srcset=["\']([^"\']+)["\']', re.I)
@@ -21,10 +21,16 @@ def fetch(path):
     url = urllib.parse.urljoin(ORIGIN, urllib.parse.quote(path, safe="/%?=&:~"))
     req = urllib.request.Request(url, headers=UA)
     try:
-        with urllib.request.urlopen(req, timeout=60) as r:
-            return r.status, r.read(), r.headers.get("Content-Type", "")
+        with urllib.request.urlopen(req, timeout=25) as r:
+            body = r.read()
+            print(r.status, len(body), path, flush=True)
+            return r.status, body, r.headers.get("Content-Type", "")
     except urllib.error.HTTPError as e:
+        print(e.code, path, flush=True)
         return e.code, b"", ""
+    except Exception as e:
+        print("ERR", path, repr(e), flush=True)
+        return 0, b"", ""
 
 def norm(ref, base):
     ref = ref.strip()
@@ -66,6 +72,9 @@ def refs_in(text, base):
     return found
 
 def main():
+    st, _, _ = fetch("/")
+    if st != 200:
+        sys.exit(f"Cannot reach {ORIGIN} from here (status {st}) - is the site blocking this server?")
     pages, files = ["/"], []
     seen_pages, seen_files = {"/"}, set()
     failed = []
